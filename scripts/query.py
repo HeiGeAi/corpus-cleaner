@@ -8,21 +8,36 @@ import os, sys, argparse, re
 
 SKIP_TOP = {"INDEX.md", "CATALOG.md", "SOIL.md", "提取质量报告.md"}
 
+HEADER_FIELDS = {
+    "title", "source", "type", "category", "subcategory", "pages", "slides",
+    "paragraphs", "doc", "chapters", "chars", "quality", "tags", "excerpt",
+    "ocr", "converted",
+}
+
 def parse_md(path):
     """返回 (front_matter_dict, body)。front matter 解析只取本库生成的简单 key: value。"""
     with open(path, encoding="utf-8", errors="ignore") as fp:
         text = fp.read()
-    fm = {}
-    body = text
-    if text.startswith("---"):
-        parts = text.split("\n---", 1)
-        if len(parts) == 2:
-            for line in parts[0].splitlines()[1:]:
-                if ":" in line:
-                    k, v = line.split(":", 1)
-                    fm[k.strip()] = v.strip().strip('"')
-            body = parts[1]
-    return fm, body
+    # Only a pair of standalone delimiters around this library's flat fields
+    # is a header. If any line is prose, keep the entire section searchable.
+    first = re.match(r"\ufeff?---[ \t]*\n", text)
+    if not first:
+        return {}, text
+    fields = {}
+    offset = first.end()
+    for raw in text[offset:].splitlines(keepends=True):
+        line = raw.rstrip("\n")
+        if line.rstrip(" \t") == "---":
+            if fields:
+                return fields, text[offset + len(raw):]
+            break
+        key, sep, value = line.partition(":")
+        if not sep or key not in HEADER_FIELDS or key in fields:
+            break
+        fields[key] = value.strip().strip('"')
+        offset += len(raw)
+    return {}, text
+
 
 def context_line(body, kw, width=50):
     i = body.lower().find(kw)

@@ -30,8 +30,10 @@ class ArchiveIntegrityTests(unittest.TestCase):
         self.out = Path(self.tmp.name) / 'out'
         self.src.mkdir()
 
-    def epub(self, text='Original archived text ' * 30):
-        with zipfile.ZipFile(self.src / 'book.epub', 'w') as z:
+    def epub(self, text='Original archived text ' * 30, rel='book.epub'):
+        path = self.src / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(path, 'w') as z:
             z.writestr('chapter.xhtml', '<p>' + text + '</p>')
 
     def run_script(self, module, *extra):
@@ -57,6 +59,51 @@ class ArchiveIntegrityTests(unittest.TestCase):
         self.epub('中文资料\r\n原始文本 ' * 30)
         self.run_script(extract)
         self.assert_fingerprints(self.records()[0])
+
+    def test_incremental_import_keeps_equal_sized_root_and_nested_books(self):
+        self.epub('A' * 300)
+        self.run_script(extract)
+        original = self.records()[0]
+        for folder, marker in [('a', 'B'), ('z', 'C')]:
+            rel = f'{folder}/book.epub'
+            self.epub(marker * 300, rel)
+            self.assertEqual((self.src / rel).stat().st_size, original['size'])
+
+        for _ in range(2):
+            self.run_script(extract)
+            records = self.records()
+            self.assertCountEqual([r['rel'] for r in records],
+                                  ['book.epub', 'a/book.epub', 'z/book.epub'])
+            self.assertIn(original, records)
+            for rec in records:
+                self.assert_fingerprints(rec)
+
+    def seed_legacy_book(self):
+        self.epub('A' * 300)
+        self.run_script(extract)
+        record = self.records()[0]
+        del record['rel']
+        common.save_manifest(self.out, [record])
+
+    def test_legacy_name_only_record_migrates_to_a_unique_nested_book(self):
+        self.seed_legacy_book()
+        (self.src / 'a').mkdir()
+        (self.src / 'book.epub').rename(self.src / 'a' / 'book.epub')
+
+        self.run_script(extract)
+        migrated, = self.records()
+        self.assertEqual(migrated['rel'], 'a/book.epub')
+        self.assert_fingerprints(migrated)
+
+    def test_legacy_record_stays_with_root_book_when_nested_book_sorts_first(self):
+        self.seed_legacy_book()
+        self.epub('B' * 300, 'a/book.epub')
+
+        self.run_script(extract)
+        records = self.records()
+        self.assertCountEqual([r['rel'] for r in records], ['book.epub', 'a/book.epub'])
+        for rec in records:
+            self.assert_fingerprints(rec)
 
     def test_nonempty_corrupted_archive_preserves_source(self):
         self.epub()

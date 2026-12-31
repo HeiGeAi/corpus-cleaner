@@ -52,7 +52,7 @@ v0.2 把这三块补齐：**build 之后每个库自带 SOIL.md（使用协议�
 
 | 阶段 | 干什么 | 依赖 |
 |---|---|---|
-| 1+2 `extract` | 递归扫描 + pdf/pptx/docx/doc/epub 全部提取，自动判质量分类；**增量合并，重跑安全** | pymupdf, python-pptx, python-docx |
+| 1+2 `extract` | 递归扫描 + pdf/pptx/docx/doc/epub 全部提取，自动判质量分类；**增量合并，重跑安全** | pymupdf, defusedxml, python-docx |
 | 3 `fix_garble` | 部首归一化 + 去叠字，修特殊字体乱码 | 无 |
 | 4 `convert_legacy` | LibreOffice 逐个转老格式 .ppt → .pptx 再提取 | LibreOffice |
 | 5 `ocr_books` | 采样判定扫描文字书，全本 tesseract OCR，**逐本落盘断点续跑** | tesseract + 语言包 |
@@ -137,6 +137,8 @@ python3 scripts/query.py --lib "输出库" 关键词1 关键词2 --top 10
 
 涉及库内写入、重建和源文件删除的阶段使用 `openat` 风格目录句柄与 `O_NOFOLLOW`，防止路径检查后目录被符号链接替换。当前安全后端要求 macOS 或 Linux；不具备这些能力的平台会失败关闭，不会退回到有竞态的路径字符串写删。`query.py` 仍是只读脚本。
 
+更新旧副本后请重新运行 `python -m pip install -r requirements.txt`。PPTX 提取按放映顺序读取文字、表格和演讲者备注，转换旧版 PPT 时只读取正文。单个 XML 部件限 16 MiB，累计读取限 128 MiB。超过限制或页面引用损坏的文件会记为失败，原件保留。
+
 可选依赖缺失时，对应阶段会给出安装提示，其他阶段继续工作。
 
 v0.1 建的老库直接跑新 `build.py` 即可升级出检索层，老文件名保持原样，外部引用不断。
@@ -207,7 +209,7 @@ In a typical 1000-file corpus: 70% text PDFs/PPTX/DOCX (Python libs read them), 
 
 | Stage | What | Deps |
 |---|---|---|
-| 1+2 `extract` | Recursive scan + extract, quality judge, auto-classify; **incremental merge, safe to re-run** | pymupdf, python-pptx, python-docx |
+| 1+2 `extract` | Recursive scan + extract, quality judge, auto-classify; **incremental merge, safe to re-run** | pymupdf, defusedxml, python-docx |
 | 3 `fix_garble` | NFKC radical normalization + repeat-char dedup | none |
 | 4 `convert_legacy` | LibreOffice converts legacy .ppt one by one | LibreOffice |
 | 5 `ocr_books` | Sample-classify scanned books, full OCR, **checkpoint per book** | tesseract + lang packs |

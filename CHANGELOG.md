@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- PPTX 按演示顺序读取文本、表格和演讲者备注，旧版 PPT 转换保留原来的正文范围。只读取相关 XML，不解压媒体，不再经由 python-pptx 引入 Pillow。
+- 拒绝外部页面、缺失引用、DTD 和重复部件。每个 XML 上限 16 MiB，全文件累计读取上限 128 MiB。
+
 ## 0.2.2
 
 - 修复 epub 数字字符引用（&#x4E2D; 等）被抹成空格导致静默丢字，改用 html.unescape 解码。

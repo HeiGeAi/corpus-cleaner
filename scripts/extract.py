@@ -27,18 +27,9 @@ def extract_pdf(p):
     return full, {"unit": "pages", "count": n, "chars": chars, "quality": judge_quality(chars, n, "pdf")}
 
 def extract_pptx(p):
-    from pptx import Presentation
-    prs = Presentation(p); parts = []
-    for slide in prs.slides:
-        for shape in slide.shapes:
-            if shape.has_text_frame: parts.append(shape.text_frame.text)
-            if shape.has_table:
-                for row in shape.table.rows:
-                    parts.append("\t".join(c.text for c in row.cells))
-        if slide.has_notes_slide and slide.notes_slide.notes_text_frame:
-            parts.append("[备注] " + slide.notes_slide.notes_text_frame.text)
-    n = len(prs.slides); full = clean("\n".join(parts)); chars = len(full.strip())
-    return full, {"unit": "slides", "count": n, "chars": chars, "quality": judge_quality(chars, n, "pptx")}
+    from pptx_text import read_presentation
+    full, count, chars, quality = read_presentation(p, include_notes=True)
+    return full, {"unit": "slides", "count": count, "chars": chars, "quality": quality}
 
 def extract_docx(p):
     import docx

@@ -32,7 +32,7 @@ description: 素材土壤库的全生命周期工具：把混杂的文档资料�
 ## 前置依赖
 
 ```bash
-pip install -r requirements.txt                    # pymupdf / python-pptx / python-docx
+pip install -r requirements.txt                    # pymupdf / defusedxml / python-docx
 
 # 可选,缺哪个对应阶段跳过:
 # macOS

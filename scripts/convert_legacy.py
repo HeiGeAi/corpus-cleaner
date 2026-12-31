@@ -1,25 +1,17 @@
 # -*- coding: utf-8 -*-
-"""阶段4: 用 LibreOffice 把老格式 .ppt 逐个转 .pptx 再提取(textutil/python-pptx 都读不了老 .ppt)。
+"""阶段4: 用 LibreOffice 把老格式 .ppt 逐个转 .pptx 再提取。
 逐个转换、随转随取随清,一个损坏不带累整批,同名文件不互相污染。
 用法: python3 convert_legacy.py --src <素材包> --out <库> [--soffice <路径>]
 若 LibreOffice 未装: brew install --cask libreoffice"""
 import os, sys, argparse, subprocess, tempfile, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (clean, judge_quality, load_manifest, save_manifest, rec_key,
+from common import (load_manifest, save_manifest, rec_key,
                     raw_filename, safe_join, find_soffice, secure_makedirs,
                     write_raw_archive, secure_sha256)
 
 def extract_pptx(p):
-    from pptx import Presentation
-    prs = Presentation(p); parts = []
-    for slide in prs.slides:
-        for shape in slide.shapes:
-            if shape.has_text_frame: parts.append(shape.text_frame.text)
-            if shape.has_table:
-                for row in shape.table.rows:
-                    parts.append("\t".join(c.text for c in row.cells))
-    n = len(prs.slides); full = clean("\n".join(parts)); chars = len(full.strip())
-    return full, n, chars, judge_quality(chars, n, "pptx")
+    from pptx_text import read_presentation
+    return read_presentation(p, include_notes=False)
 
 def main():
     ap = argparse.ArgumentParser()

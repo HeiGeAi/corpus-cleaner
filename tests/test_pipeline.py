@@ -1372,9 +1372,9 @@ class DependencyFloorTests(unittest.TestCase):
             if line.strip() and not line.lstrip().startswith("#")
         }
         self.assertIn("pymupdf>=1.26.7,<2", requirements)
-        self.assertIn("python-pptx>=0.6.21,<1", requirements)
+        self.assertIn("defusedxml==0.7.1", requirements)
         self.assertIn("python-docx>=0.8.11,<1", requirements)
-        # Pillow 已作为无引用冗余依赖移除(O2),不再断言
+        self.assertFalse(any(req.startswith(("pillow", "python-pptx")) for req in requirements))
 
 
 if __name__ == "__main__":

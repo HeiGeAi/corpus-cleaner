@@ -131,6 +131,7 @@ def main():
 
     manifest = load_manifest(a.out)
     idx = manifest_index(manifest)
+    basename_counts = Counter(os.path.basename(rel) for rel in rels)
     # epub/mobi 去重: 同路径同名 epub 在则 mobi skip
     epub_bases = {os.path.splitext(r)[0]: r for r in rels if r.lower().endswith(".epub")}
 
@@ -141,8 +142,9 @@ def main():
         ext = os.path.splitext(name)[1].lower()
         p = os.path.join(a.src, rel)
         old = idx.get(rel)
-        if old is None and name in idx:
-            # 兼容 v0.1 老键: 同名记录须 ext+size 一致才绑定,防同名不同文件错绑状态
+        # 仅 v0.1 无 rel 的记录可按文件名回退,且同名来源必须唯一。
+        if (old is None and name in idx and not idx[name].get("rel")
+                and basename_counts[name] == 1):
             cand = idx[name]
             try:
                 same_file = cand.get("ext") == ext and cand.get("size") == os.path.getsize(p)
